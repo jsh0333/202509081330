@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes" />
+<title>도봉구 무료 대형(생활)폐기물 수수료 계산기</title>
+<meta name="description" content="서울 도봉구 대형생활폐기물 수수료표 기반 — 가구류·가전제품류·기타생활용품·무상수거제품 전 항목 계산기 (상단 배너 포함)" />
+<style>
+:root{
+  --accent:#2952ff; --bg:#f6f7fb; --card:#fff; --text:#111; --muted:#6b7280;
+  --radius:14px; --xs:10px; --sm:12px; --md:14px; --lg:16px; --xl:18px;
+  --toolbarH:72px; --adbarH:160px;
+}
+*{ box-sizing:border-box; }
+html,body{ height:100%; }
+body{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,'Noto Sans KR',Arial,sans-serif; color:var(--text); background:var(--bg);
+      padding-top: calc(var(--adbarH,160px) + var(--toolbarH,72px) + 8px);
+      padding-bottom: calc(96px + env(safe-area-inset-bottom)); overscroll-behavior-y:none; }
+
+/* ===== 상단 고정 배너 (심플) ===== */
+.adbar-wrap{ position:fixed; inset:0 0 auto 0; z-index:40; background:#fff; border-bottom:1px solid #eef; }
+.adbar{ max-width:900px; margin:0 auto; padding:10px 12px; }
+.adcard{ position:relative; display:flex; align-items:center; gap:10px; width:100%; min-height:120px; padding:12px; border:1px solid #e8ebff; border-radius:12px; background:linear-gradient(180deg,#fff,#f8fbff); text-decoration:none; color:inherit; }
+.admedia{ width:180px; height:110px; border-radius:10px; overflow:hidden; background:#eef2ff; flex:0 0 auto; display:flex; align-items:center; justify-content:center; }
+.admedia img{ width:100%; height:100%; object-fit:cover; display:block; }
+.adtitle{ margin:0 0 4px; font-size:var(--lg); font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.addesc{ margin:0; color:var(--muted); font-size:var(--sm); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.adbadge{ position:absolute; left:10px; top:10px; font-size:11px; color:#fff; background:#111827; padding:3px 6px; border-radius:999px; opacity:.85; }
+.addots{ display:flex; gap:6px; align-items:center; justify-content:flex-end; margin-top:8px; }
+.addots button{ width:8px; height:8px; border-radius:999px; border:1px solid #cfd6ff; background:#fff; }
+.addots button.active{ background:#2952ff; border-color:#2952ff; }
+@media (max-width:480px){ .admedia{ width:150px; height:90px; } }
+
+/* ===== 상단 툴바 (고정) ===== */
+.toolbar{ position:fixed; left:0; right:0; top: calc(var(--adbarH,160px)); z-index:35; background:linear-gradient(180deg,#fff 70%,transparent); border-bottom:1px solid #eef; }
+.wrap{ max-width:900px; margin:0 auto; padding:12px; }
+.h1{ margin:0 0 6px; font-size:var(--xl); font-weight:900; }
+.note{ font-size:var(--xs); color:var(--muted); }
+
+/* 카테고리 칩 */
+.tabs{ display:flex; gap:8px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:6px 0 2px; }
+.tab{ flex:0 0 auto; padding:8px 12px; border-radius:999px; border:1px solid #e6e9f7; background:#fff; font-weight:700; font-size:var(--sm); cursor:pointer; }
+.tab.active{ background:#2952ff; border-color:#2952ff; color:#fff; }
+
+/* ===== 리스트 ===== */
+.list{ display:grid; gap:8px; }
+.card{ background:var(--card); border:1px solid #ececf3; border-radius:12px; padding:12px; display:grid; grid-template-columns: 1fr auto; grid-template-areas:"meta qty" "price qty"; align-items:center; }
+.meta{ grid-area:meta; }
+.name{ margin:0; font-weight:800; font-size:var(--lg); }
+.rule{ margin:2px 0 0; font-size:var(--sm); color:var(--muted); }
+.price{ grid-area:price; margin:8px 0 0; font-size:var(--sm); color:#1f2937; }
+.qtybox{ grid-area:qty; justify-self:end; display:inline-flex; align-items:center; gap:8px; }
+.qbtn{ min-width:42px; height:42px; border-radius:12px; border:1px solid #dfe3f0; background:#fff; font-weight:900; font-size:20px; line-height:40px; display:flex; align-items:center; justify-content:center; user-select:none; }
+.qbtn:active{ transform:translateY(1px); }
+.qty{ min-width:28px; text-align:center; font-variant-numeric:tabular-nums; font-size:var(--lg); }
+
+/* ===== 하단 합계 바 ===== */
+.totalbar{ position:fixed; left:0; right:0; bottom:0; z-index:50; background:#0f172a; color:#fff; box-shadow:0 -6px 16px rgba(0,0,0,.18); }
+.totalwrap{ max-width:900px; margin:0 auto; padding:10px 12px; display:flex; gap:8px; align-items:center; }
+.total{ font-size:20px; font-weight:900; margin-right:auto; }
+.btn{ border:none; background:var(--accent); color:#fff; padding:12px 14px; border-radius:12px; font-weight:800; font-size:var(--md); }
+.btn.gray{ background:#374151; }
+
+/* ===== 모달 (미리보기) ===== */
+.modal{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:60; }
+.modal.show{ display:flex; }
+.backdrop{ position:absolute; inset:0; background:rgba(0,0,0,.45); }
+.sheet{ position:relative; width:min(92vw,900px); max-height:80vh; overflow:auto; background:#fff; border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.2); }
+.sheet header{ position:sticky; top:0; background:#fff; border-bottom:1px solid #eee; padding:12px; display:flex; gap:8px; align-items:center; }
+.sheet h3{ margin:0; font-size:var(--lg); }
+.sheet .close{ margin-left:auto; border:1px solid #e5e7eb; background:#fff; border-radius:10px; padding:8px 12px; }
+.sheet .content{ padding:12px; }
+.preview-row{ display:flex; justify-content:space-between; font-size:var(--md); padding:8px 0; border-bottom:1px dashed #eee; }
+.preview-row > span:nth-child(1){ font-weight:700; }
+.preview-total{ text-align:right; font-size:20px; font-weight:900; padding-top:8px; }
+</style>
+</head>
+<body>
+
+<!-- ===== 상단 고정 배너 ===== -->
+<div class="adbar-wrap" id="adbarWrap">
+  <div class="adbar">
+    <a class="adcard" id="adCard" href="#" target="_blank" rel="noopener nofollow sponsored">
+      <span class="adbadge">광고</span>
+      <div class="admedia"><img id="adImg" alt="광고 이미지" loading="lazy" referrerpolicy="no-referrer" /></div>
+      <div class="admeta">
+        <p class="adtitle" id="adTitle">도봉구 이사/정리 전문 · 오늘 방문 견적</p>
+        <p class="addesc" id="adDesc">당일 수거 · 카드/현금 영수증 · 온라인 예약 3% 할인</p>
+        <div class="addots" id="adDots" aria-label="광고 넘기기 점 표시" style="display:none"></div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- ===== 툴바 ===== -->
+<div class="toolbar">
+  <div class="wrap">
+    <div class="h1">도봉구 대형폐기물 계산기 (모바일 간편형)</div>
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-cat="ALL">전체</button>
+      <button class="tab" data-cat="가구류">가구류</button>
+      <button class="tab" data-cat="가전제품류">가전제품류</button>
+      <button class="tab" data-cat="기타생활용품">기타생활용품</button>
+      <button class="tab" data-cat="무상수거제품">무상수거제품</button>
+    </div>
+    <div class="note">※ 안내용입니다. 실제 신고·스티커 발급은 서울 도봉구청 시스템을 이용하세요.</div>
+  </div>
+</div>
+
+<!-- ===== 리스트 ===== -->
+<main class="wrap">
+  <div id="list" class="list" aria-live="polite"></div>
+</main>
+
+<!-- ===== 하단 합계 바 ===== -->
+<div class="totalbar" id="totalBar">
+  <div class="totalwrap">
+    <div class="total" id="grandTotal">총 합계: 0 원</div>
+    <button class="btn" id="openPreview" type="button">미리보기</button>
+    <button class="btn gray" id="clearBtn" type="button">초기화</button>
+  </div>
+</div>
+
+<!-- ===== 미리보기 모달 ===== -->
+<div class="modal" id="previewModal" aria-hidden="true">
+  <div class="backdrop" id="previewBackdrop"></div>
+  <div class="sheet">
+    <header>
+      <h3>선택 내역</h3>
+      <button class="close" id="previewClose" type="button">닫기</button>
+    </header>
+    <div class="content">
+      <!-- 배너 미리보기 -->
+      <div class="ad-preview" id="adPreviewBox" style="display:flex; gap:10px; align-items:center; border:1px dashed #cfd6ff; background:#f9fbff; padding:10px; border-radius:10px; margin-bottom:10px;">
+        <div style="width:200px; height:108px; border-radius:10px; overflow:hidden; background:#eef2ff; flex:0 0 auto; display:flex; align-items:center; justify-content:center;">
+          <img id="adPreviewImg" alt="배너 미리보기" referrerpolicy="no-referrer" style="width:100%; height:100%; object-fit:cover; display:block;" />
+        </div>
+        <div>
+          <div style="font-weight:900; margin-bottom:2px;" id="adPreviewTitle"></div>
+          <div style="color:#6b7280; font-size:12px; margin-bottom:4px;" id="adPreviewDesc"></div>
+          <a id="adPreviewLink" href="#" target="_blank" rel="noopener nofollow sponsored" style="display:inline-block; padding:6px 10px; border:1px solid #dbe2ff; border-radius:8px; text-decoration:none;">배너 링크 열기</a>
+        </div>
+      </div>
+
+      <div id="previewEmpty" style="padding:8px 0;color:#666;">선택한 품목이 없습니다. + 버튼으로 수량을 추가하세요.</div>
+      <div id="previewBody" style="display:none;">
+        <div id="previewList"></div>
+        <div class="preview-total" id="previewTotal">총 합계: 0 원</div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button class="btn" id="previewPrint" type="button">인쇄</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = (s)=>document.querySelector(s);
+const $$ = (s)=>Array.from(document.querySelectorAll(s));
+const money = (n)=> (Number(n)||0).toLocaleString('ko-KR');
+
+// ===== 배너 플레이스홀더 =====
+const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+  <svg xmlns="http://www.w3.org/2000/svg" width="520" height="280">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eaf0ff"/>
+      <stop offset="1" stop-color="#f9fbff"/>
+    </linearGradient></defs>
+    <rect width="100%" height="100%" fill="url(#g)"/>
+    <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#2952ff" font-size="24" font-family="-apple-system,system-ui,Segoe UI,Roboto,Noto Sans KR">광고 이미지</text>
+  </svg>`);
+
+// ===== 배너 데이터 (도봉구용 텍스트/UTM) =====
+const ADS = [
+  { image:"https://raw.githubusercontent.com/jsh0333/202509080300/main/banner_1_compressed.jpg", title:"도봉구 이사/정리 전문 · 오늘 방문 견적", desc:"당일 수거 · 카드/현금 영수증 · 온라인 예약 3% 할인", href:"https://blog.naver.com/jshjsh0333" },
+  { image:"https://raw.githubusercontent.com/jsh0333/202509080300/main/banner_2_compressed.jpg", title:"도봉·강북 집정리 · 빠른 방문", desc:"사진 견적 · 친절 상담 · 카드/현금", href:"https://blog.naver.com/jshjsh0333" },
+  { image:"https://raw.githubusercontent.com/jsh0333/202509080300/main/banner_3_compressed.jpg", title:"대형폐기물 수거 · 합리요금", desc:"사다리차·폐기물 스티커 안내 포함", href:"https://blog.naver.com/jshjsh0333" },
+  { image:"https://raw.githubusercontent.com/jsh0333/202509080300/main/banner_4_compressed.jpg", title:"유품정리 전문가 · 싹다정리", desc:"서울·경기 전지역 · 당일 가능", href:"https://blog.naver.com/jshjsh0333" }
+];
+const withUtm = (url, idx)=>{ try{ const u=new URL(url, location.href); u.searchParams.set('utm_source','bulky-fee-calc'); u.searchParams.set('utm_medium','banner'); u.searchParams.set('utm_campaign','dobong-mobile'); u.searchParams.set('utm_content', String(idx)); return u.toString(); }catch(e){ return url; } };
+let adIndex=0, adTimer=null;
+function renderAd(idx){
+  const ad=ADS[idx%ADS.length];
+  const src=(ad?.image||'').trim();
+  const title=ad?.title||'광고 이미지';
+  const desc=ad?.desc||'';
+  const href=withUtm(ad?.href||'#', idx);
+  const imgEl=document.getElementById('adImg'); if(imgEl){ imgEl.src=src||PLACEHOLDER; imgEl.alt=title; imgEl.onerror=()=>{ imgEl.src=PLACEHOLDER; }; }
+  const tEl=document.getElementById('adTitle'); if(tEl) tEl.textContent=title;
+  const dEl=document.getElementById('adDesc'); if(dEl) dEl.textContent=desc;
+  const card=document.getElementById('adCard'); if(card) card.href=href;
+  // preview sync
+  const pImg=document.getElementById('adPreviewImg'); if(pImg){ pImg.src=src||PLACEHOLDER; pImg.alt=title; pImg.onerror=()=>{ pImg.src=PLACEHOLDER; }; }
+  const pT=document.getElementById('adPreviewTitle'); if(pT) pT.textContent=title;
+  const pD=document.getElementById('adPreviewDesc'); if(pD) pD.textContent=desc;
+  const pL=document.getElementById('adPreviewLink'); if(pL) pL.href=href;
+  // dots
+  document.querySelectorAll('#adDots button').forEach((b,i)=> b.classList.toggle('active', i===idx));
+}
+function buildDots(){ const dots=document.getElementById('adDots'); if(!dots) return; dots.innerHTML=''; if(ADS.length<=1){ dots.style.display='none'; return; } dots.style.display='flex'; ADS.forEach((_,i)=>{ const b=document.createElement('button'); b.setAttribute('aria-label',`${i+1}번 광고 보기`); b.addEventListener('click',()=>{ adIndex=i; renderAd(adIndex); restartAdTimer(); }); dots.appendChild(b); }); }
+function nextAd(){ adIndex=(adIndex+1)%ADS.length; renderAd(adIndex); }
+function restartAdTimer(){ if(adTimer) clearInterval(adTimer); if(ADS.length>1) adTimer=setInterval(nextAd,2000); }
+function computeOffsets(){ const adH=document.getElementById('adbarWrap')?.getBoundingClientRect().height||160; document.documentElement.style.setProperty('--adbarH', adH+'px'); const tb=document.querySelector('.toolbar'); const tbH=tb?.getBoundingClientRect().height||72; document.documentElement.style.setProperty('--toolbarH', tbH+'px'); }
+
+// ===== 도봉구 수수료표 ITEMS (요약·정규화) =====
+// 포맷: [카테고리, 품목, 규격, 수수료]
+const ITEMS = (()=>{
+  const out = [];
+  const add = (cat, name, list) => { list.forEach(([rule, price]) => out.push([cat, name, rule, price])); };
+
+  // --- 가구류 · 의자 ---
+  add('가구류','일반의자', [['3인용 이상',5000], ['2인용',3000], ['1인용',2000]]);
+  add('가구류','바퀴달린 의자', [['대형',3000], ['일반형',2000]]);
+  add('가구류','장의자(벤치형)', [['4인용 이상',8000], ['3인용',5000], ['2인용',3000]]);
+  add('가구류','피아노의자', [['모든 규격',1500]]);
+  add('가구류','유아용 의자', [['식탁일체형',3000], ['일반형',1000]]);
+  add('가구류','좌식/간이의자', [['모든 규격',1000]]);
+  add('가구류','회전의자(바의자)', [['모든 규격',3000]]);
+  add('가구류','안락의자', [['1인용',4000]]);
+  add('가구류','미용실 샴푸의자', [['세면대 포함',8000], ['세면대 제외',5000]]);
+  add('가구류','파라솔의자', [['모든 규격',1000]]);
+  add('가구류','스툴', [['일반형',2000], ['소파형(가로 60cm 이상)',3000], ['소파형(가로 60cm 미만)',2000]]);
+  add('가구류','허리받침대', [['모든 규격',1000]]);
+
+  // --- 가구류 · 소파 ---
+  add('가구류','일반소파', [['5인용(스툴 별도)',20000], ['4인용(스툴 별도)',15000], ['3인용(스툴 별도)',10000], ['2인용(스툴 별도)',5000], ['1인용(스툴 별도)',3000]]);
+  add('가구류','카우치 소파', [['5인용',25000], ['4인용',20000], ['3인용',15000], ['2인용',10000]]);
+  add('가구류','리클라이너 소파', [['3인용(혼합형)',15000], ['2인용',10000], ['1인용',7000]]);
+  add('가구류','돌/흙 소파', [['4인용',25000], ['3인용',20000], ['2인용',15000]]);
+  add('가구류','소파 스툴', [['가로 60cm 이상',4000], ['가로 60cm 미만',3000]]);
+
+  // --- 가구류 · 식탁/탁자 ---
+  add('가구류','일반 식탁', [['8인용',6000], ['6인용',5000], ['4인용',4000], ['1~2인용',3000]]);
+  add('가구류','대리석 식탁(나무다리)', [['8인용',11000], ['6인용',9000], ['4인용',7000], ['1~2인용',5000]]);
+  add('가구류','대리석 식탁(대리석다리)', [['8인용',15000], ['6인용',13000], ['4인용',11000], ['1~2인용',9000]]);
+  add('가구류','아일랜드 식탁', [['가로 200cm 이상',10000], ['가로 200cm 미만',7000], ['가로 150cm 미만',4000], ['가로 100cm 미만',2000]]);
+  add('가구류','아일랜드 식탁(하부서랍형)', [['가로 200cm 이상',12000], ['가로 200cm 미만',9000], ['가로 150cm 미만',6000], ['가로 100cm 미만',4000]]);
+  add('가구류','아일랜드 식탁(대리석)', [['가로 200cm 이상',15000], ['가로 200cm 미만',11000], ['가로 150cm 미만',7000], ['가로 100cm 미만',4000]]);
+  add('가구류','아일랜드 식탁(대리석·하부서랍형)', [['가로 200cm 이상',17000], ['가로 200cm 미만',13000], ['가로 150cm 미만',9000], ['가로 100cm 미만',6000]]);
+  add('가구류','식탁 의자', [['모든 규격',2000]]);
+  add('가구류','식탁 상판', [['2㎏당(모든 재질)',500]]);
+  add('가구류','식탁 다리', [['목재(개당)',500], ['석재(개당)',1000]]);
+
+  add('가구류','좌식 탁자', [['긴 면 1m 이상',3000], ['긴 면 1m 미만',2000]]);
+  add('가구류','좌식 탁자(대리석)', [['긴 면 1m 이상',5000], ['긴 면 1m 미만',2500]]);
+  add('가구류','입식 탁자', [['긴 면 1m 이상',5000], ['긴 면 1m 미만',3000]]);
+  add('가구류','입식 탁자(대리석)', [['긴 면 1m 이상',7000], ['긴 면 1m 미만',4000]]);
+  add('가구류','회의용 탁자', [['10인용',12000], ['8인용',10000], ['6인용',8000], ['4인용',6000]]);
+  add('가구류','밥상/교자상', [['긴 면 1m 이상',3000], ['긴 면 1m 미만',2000]]);
+  add('가구류','차탁자/다과상', [['모든 규격',2000]]);
+  add('가구류','협탁', [['대리석',3000], ['일반',2000]]);
+  add('가구류','코너장', [['높이 150cm 이상',3000], ['높이 150cm 미만',2000], ['높이 100cm 미만',1000]]);
+  add('가구류','화장대(거울 포함)', [['높이 1m 이상',5000], ['높이 1m 미만',4000]]);
+  add('가구류','화장대(거울 없음)', [['높이 1m 이상',4000], ['높이 1m 미만',3000]]);
+  add('가구류','화장품대/화장품함', [['모든 규격',1000]]);
+  add('가구류','평상', [['긴 면 3m 이하',20000], ['긴 면 2m 이하',10000]]);
+
+  // --- 가구류 · 책상 ---
+  add('가구류','일반 책상', [['H형(상판+책장+서랍)',9000], ['H형(상판+책장)',7000], ['양쪽서랍형',7000], ['한쪽서랍형',5000], ['서랍 없음',3000]]);
+  add('가구류','컴퓨터 책상', [['가로 120cm 이상',5000], ['가로 120cm 미만',4000]]);
+  add('가구류','독서실 책상', [['일반형',7000], ['폐쇄형(문 있음)',9000]]);
+  add('가구류','유아용 책상/세트', [['세트(책상+의자1)',3000], ['책상(단품)',2000]]);
+  add('가구류','책상 상판', [['긴 면 160cm 이상',3000], ['긴 면 160cm 미만',2000]]);
+  add('가구류','책상 서랍', [['폭 50cm 이상',3000], ['폭 50cm 미만',2000]]);
+
+  // --- 가구류 · 침대/매트리스 ---
+  add('가구류','매트리스(일반)', [['싱글/슈퍼싱글',5000], ['더블',6000], ['퀸',7000], ['킹',8000], ['라지킹/슈퍼킹',9000]]);
+  add('가구류','매트리스 받침대', [['개당',2000]]);
+  add('가구류','매트리스(라텍스/메모리폼, 두께 15cm 이상)', [['싱글/슈퍼싱글',5000], ['더블',6000], ['퀸',7000], ['킹',8000], ['라지킹/슈퍼킹',9000]]);
+  add('가구류','매트리스(라텍스/메모리폼, 두께 15cm 미만)', [['싱글/슈퍼싱글',3000], ['더블',4000], ['퀸',5000], ['킹',6000], ['라지킹/슈퍼킹',7000]]);
+  add('가구류','매트리스(모션/전동)', [['싱글/슈퍼싱글',8000], ['더블',9000], ['퀸',10000], ['킹',11000], ['라지킹/슈퍼킹',12000]]);
+  add('가구류','침대틀', [['싱글/슈퍼싱글',5000], ['더블',6000], ['퀸',7000], ['킹',8000], ['라지킹/슈퍼킹',9000]]);
+  add('가구류','침대 부속', [['하부서랍(1칸당)',500], ['측면 협탁(개당)',1500], ['침대 헤드(싱글/더블)',2000], ['침대 헤드(퀸/킹)',3000]]);
+  add('가구류','돌/흙/옥 침대', [['싱글/슈퍼싱글',20000], ['더블',24000], ['퀸',27000], ['킹',30000]]);
+  add('가구류','2층 침대', [['침대틀(일반형)',15000], ['침대틀(벙커형)',10000], ['매트리스(일반, 개당)',5000], ['매트리스(간이형, 개당)',3000], ['침대 사다리',2000]]);
+  add('가구류','유아용 침대', [['길이 1m 이상',5000], ['길이 1m 미만',3000], ['아기 범퍼침대',3000]]);
+  add('가구류','저상침대(패밀리)', [['모든 규격',35000]]);
+  add('가구류','소파베드(소파겸용)', [['모든 규격',10000]]);
+  add('가구류','접이식 간이침대', [['1인용',5000], ['2인용',7000]]);
+  add('가구류','병원침대', [['일반형/환자수송용',12000], ['전동 모션베드',15000], ['병상 보조침대',5000], ['침대형 의료기',10000]]);
+
+  // --- 가구류 · 수납/보관 ---
+  add('가구류','장롱', [['전체 폭 30cm당',4000], ['폭 90cm 미만(1쪽)',10000], ['폭 120cm 이상(1쪽)',16000]]);
+  add('가구류','옷장', [['폭 30cm당(높이 150cm 이상)',3500], ['폭 30cm당(높이 150cm 미만)',2500], ['비키니/간이옷장',2000]]);
+  add('가구류','행거/옷걸이', [['2단(가로 2m 이상)',6000], ['2단(가로 2m 미만)',4000], ['2단(가로 1m 미만)',2000], ['1단(가로 2m 이상)',3000], ['1단(가로 2m 미만)',2000], ['1단(가로 1m 미만)',1500], ['하부서랍(1칸당)',1000], ['스탠드 옷걸이(일자형)',1500], ['벽걸이 접이식 간이형',1000]]);
+  add('가구류','서랍장', [['5단 이상·폭 1m 이상',6000], ['5단 이상·폭 1m 미만',4000], ['5단 미만·폭 1m 이상',4000], ['5단 미만·폭 1m 미만',2000]]);
+  add('가구류','신발장', [['긴 면 200cm 이상',10000], ['긴 면 200cm 미만',8000], ['긴 면 150cm 미만',6000], ['긴 면 100cm 미만',4000], ['긴 면 50cm 미만',2000]]);
+  add('가구류','책장/책꽂이', [['긴 면 200cm 이상',10000], ['긴 면 200cm 미만',8000], ['긴 면 150cm 미만',6000], ['긴 면 100cm 미만',4000], ['긴 면 50cm 미만',2000]]);
+  add('가구류','거실장/TV 받침', [['긴 면 200cm 이상',10000], ['긴 면 200cm 미만',8000], ['긴 면 150cm 미만',6000], ['긴 면 100cm 미만',4000], ['긴 면 50cm 미만',2000]]);
+  add('가구류','거실장/TV 받침(대리석)', [['긴 면 200cm 이상',16000], ['긴 면 200cm 미만',13000], ['긴 면 150cm 미만',10000], ['긴 면 100cm 미만',7000], ['긴 면 50cm 미만',4000]]);
+  add('가구류','장식장', [['긴 면 200cm 이상',10000], ['긴 면 200cm 미만',8000], ['긴 면 150cm 미만',6000], ['긴 면 100cm 미만',4000], ['긴 면 50cm 미만',2000]]);
+  add('가구류','진열대/쇼케이스', [['가로 2m 이상',10000], ['가로 2m 미만',7000], ['가로 1m 미만',4000], ['프레임(가로 2m 이상)',7000], ['프레임(가로 2m 미만)',5000], ['프레임(가로 1m 미만)',3000]]);
+  add('가구류','캐비닛', [['긴 면 180cm 이상',6000], ['긴 면 120cm 미만',5000], ['긴 면 90cm 미만',4000], ['긴 면 60cm 미만',3000]]);
+  add('가구류','문갑', [['긴 면 200cm 이상',10000], ['긴 면 200cm 미만',8000], ['긴 면 150cm 미만',6000], ['긴 면 100cm 미만',4000], ['긴 면 50cm 미만',2000]]);
+  add('가구류','선반', [['가로 2m 이상',4000], ['가로 2m 미만',3000], ['가로 1m 미만',2000]]);
+  add('가구류','플라스틱 수납장', [['1칸당',500]]);
+  add('가구류','공간박스/리빙박스', [['1칸당',500]]);
+  add('가구류','각종 상자류', [['긴 면 50cm 이상',2000], ['긴 면 50cm 미만',1000]]);
+
+  // --- 기타생활용품 · 거울/액자/유리 ---
+  add('기타생활용품','거울(일반)', [['높이 50cm 이상',2000], ['높이 50cm 미만',1000]]);
+  add('기타생활용품','전신거울', [['폭 50cm 이상',4000], ['폭 50cm 미만',3000]]);
+  add('기타생활용품','액자', [['긴 면 200cm 이상',5000], ['긴 면 200cm 미만',4000], ['긴 면 150cm 미만',3000], ['긴 면 100cm 미만',2000], ['긴 면 50cm 미만',1000], ['긴 면 20cm 미만',500]]);
+  add('기타생활용품','유리', [['두께 8mm 이상 · 1㎡당',1500], ['두께 8mm 미만 · 1㎡당',1000]]);
+
+  // --- 주방용품/싱크대/찬장 ---
+  add('기타생활용품','싱크대 상부장', [['가로 50cm당',1500]]);
+  add('기타생활용품','싱크대 하부장', [['가로 50cm당(일반)',2000], ['가로 50cm당(대리석)',4000]]);
+  add('기타생활용품','개수대', [['개당',3000]]);
+  add('기타생활용품','식기건조대', [['모든 규격',1000]]);
+  add('기타생활용품','찬장', [['긴 면 150cm 이상',7000], ['긴 면 150cm 미만',5000], ['긴 면 100cm 미만',4000], ['긴 면 50cm 미만',2000]]);
+  add('기타생활용품','전자레인지 장', [['긴 면 150cm 미만',5000], ['긴 면 100cm 미만',3000], ['긴 면 50cm 미만',2000]]);
+  add('기타생활용품','가스레인지 장', [['가정용',3000]]);
+  add('기타생활용품','쌀통', [['원목(가정용)',5000], ['일반형(가정용)',3000]]);
+  add('기타생활용품','항아리/김장독', [['100ℓ 이상',4000], ['100ℓ 미만',2000]]);
+  add('기타생활용품','도마', [['가정용',1000], ['업소용',2000]]);
+  add('기타생활용품','가스레인지 후드', [['가로 150cm 이상',3000], ['가로 100cm 미만',2000], ['가로 50cm 미만',1000]]);
+  add('기타생활용품','환풍기(가정용)', [['모든 규격',2000]]);
+  add('기타생활용품','주방매트', [['모든 규격',1000]]);
+
+  // --- 욕실용품 ---
+  add('기타생활용품','욕실장', [['긴 면 1m 이상',4000], ['긴 면 1m 미만',3000]]);
+  add('기타생활용품','수건함', [['모든 규격',1000]]);
+  add('기타생활용품','욕조', [['가정용(일반)',6000], ['반신욕조',3000], ['유아용 욕조',2000]]);
+  add('기타생활용품','대야', [['지름 1m 이상',2000], ['지름 1m 미만',1000], ['세숫대야',1000]]);
+  add('기타생활용품','세면대', [['상부(물받이)',3000], ['하부(배관부)',2000]]);
+  add('기타생활용품','변기', [['양변기 세트(변기+물통+커버)',6500], ['변기통',3000], ['변기물통',3000], ['변기커버',500], ['좌변기',3000], ['소변기(대형)',5000], ['소변기(소형)',3000]]);
+  add('기타생활용품','연수기', [['모든 규격',3000]]);
+  add('기타생활용품','욕실 발판', [['모든 규격',1000]]);
+
+  // --- 생활용품(침구/매트/커튼 등) ---
+  add('기타생활용품','침구류', [['이불(겨울용)',2000], ['이불(여름용)',1000], ['이불솜',2000], ['침대커버',1000], ['담요/전기담요(1인용)',1000], ['담요/전기담요(2인용)',2000], ['베개(가로 70cm 초과)',1500], ['베개(가로 70cm 이하)',1000], ['아기베개',500], ['베개솜',1000]]);
+  add('기타생활용품','쿠션/바디필로우/죽부인', [['쿠션(일반)',500], ['바디필로우',1500], ['죽부인',1500]]);
+  add('기타생활용품','매트류(솜/메모리폼/라텍스)', [['2인용(두께 10cm 이하)',4000], ['1인용(두께 10cm 이하)',3000], ['2인용(두께 5cm 이하)',3000], ['1인용(두께 5cm 이하)',2000]]);
+  add('기타생활용품','장판/카페트', [['㎡당',500], ['고무매트/고무장판 ㎡당',1000], ['코일매트 ㎡당',1000]]);
+  add('기타생활용품','발매트', [['일반',500], ['특수(규조토 등)',1000]]);
+  add('기타생활용품','유아용 매트', [['㎡당(두께 2cm 이상)',1000], ['㎡당(두께 2cm 미만)',500]]);
+  add('기타생활용품','전기장판/전기매트', [['3인용 이상',6000], ['2인용',4000], ['1인용',2000]]);
+  add('기타생활용품','온수/스팀/옥/자석 매트', [['온수/스팀(2인용)',7000], ['온수/스팀(1인용)',4000], ['옥/자석(2인용)',8000], ['옥/자석(1인용)',5000]]);
+  add('기타생활용품','쿨매트', [['5인용 이상',5000], ['4인용',4000], ['3인용',3000], ['2인용',2000], ['1인용',1000]]);
+  add('기타생활용품','에어매트', [['2인용',2000], ['1인용',1000]]);
+  add('기타생활용품','돗자리', [['20㎏ 이상',5000], ['10㎏ 이상',3000], ['10㎏ 미만',2000]]);
+
+  // --- 문짝/창문 ---
+  add('기타생활용품','문짝', [['나무문짝(1짝당)',3000], ['유리문짝(1짝당)',5000], ['현관문/철문(1짝당)',5000], ['현관 중문',5000], ['유아/애견 안전문',1000]]);
+  add('기타생활용품','문틀', [['나무문틀(1짝당)',3000], ['스탠문틀(1짝당)',3000], ['현관문틀(1짝당)',5000], ['철문틀(1짝당)',5000]]);
+  add('기타생활용품','창문/창틀', [['나무창',2000], ['샷시창(높이 1m 이상)',5000], ['샷시창(높이 1m 미만)',3000], ['나무창틀(50cm당)',500], ['샷시창틀(50cm당)',1000], ['방충망(높이 1m 이상)',2000], ['방충망(높이 1m 미만)',1000]]);
+  add('기타생활용품','블라인드/버티컬/자바라', [['2㎏당',500]]);
+  add('기타생활용품','커튼/커튼봉', [['커튼 3.3㎡당',1000], ['커튼봉/레일',1000]]);
+
+  // --- 조명/난방/일반 잡화 ---
+  add('기타생활용품','조명기구', [['긴 면 1m 이상',3000], ['긴 면 1m 미만',2000], ['긴 면 50cm 미만',1000], ['샹들리에',5000], ['거실등',3500]]);
+  add('가전제품류','LED 조명', [['거실등',3000], ['방등',1000], ['전구/전등',500], ['전등틀/형광등틀(긴 면 1m 이상)',2000], ['전등틀/형광등틀(긴 면 1m 미만)',1000], ['전등갓(고깔형)',500]]);
+  add('가전제품류','난방기구/보일러', [['13,000cal/h(66㎡) 이상',5000], ['13,000cal/h(66㎡) 미만',3000], ['보일러 탱크',2000], ['기름탱크 400ℓ 이상',7000], ['기름탱크 400ℓ 미만',4000], ['가스난로',3000], ['석유난로',3000], ['연탄난로',3000], ['전기판넬 ㎡당',2000], ['온수판넬 ㎡당',3000]]);
+  add('기타생활용품','가방/캐리어/골프가방', [['가방(가로 50cm 이상)',2000], ['가방(가로 50cm 미만)',1000], ['캐리어 22인치 이상',2000], ['캐리어 21인치 이하',1000], ['골프가방',3000]]);
+  add('기타생활용품','상자/바구니', [['상자(긴 면 100cm 이상)',2000], ['상자(긴 면 100cm 미만)',1500], ['상자(긴 면 50cm 미만)',1000], ['리빙/공간박스(개당)',500], ['이사박스 4호 이상',1000], ['이사박스 3호 이하',500], ['바구니(긴 면 50cm 이상)',2000], ['바구니(긴 면 50cm 미만)',1000]]);
+  add('기타생활용품','카트/손수레', [['대형 카트/손수레',5000], ['아웃도어 왜건',3000], ['식당 카트',3000], ['사무용 운반 카트',2000], ['카트형 장바구니',1000]]);
+  add('기타생활용품','물탱크(FRP)', [['1톤 이하',4000], ['0.5톤 이하',3000]]);
+  add('기타생활용품','금고', [['무게 20kg 이하',5000], ['높이 1m 미만',7000], ['높이 1m 이상',10000]]);
+  add('기타생활용품','판자/파티션/게시판', [['나무합판/플라스틱판 ㎡당',1000], ['아크릴판 ㎡당',500], ['파티션 ㎡당',2000], ['칸막이 ㎡당',1000], ['샌드위치 패널 ㎡당',2000], ['지게차 파렛트',3000], ['화이트보드/칠판(길이 100cm 이상)',4000], ['화이트보드/칠판(길이 100cm 미만)',2000], ['받침대(스탠드)',1000], ['게시판 ㎡당',1500]]);
+  add('기타생활용품','다리미판/바둑판/병풍', [['다리미판(입식)',2000], ['다리미판(좌식)',1000], ['바둑/장기판(두께 6cm 이상)',2000], ['바둑/장기판(두께 6cm 미만)',1000], ['병풍(2폭당)',1000]]);
+  add('기타생활용품','태양광 패널', [['20kg당',5000]]);
+  add('기타생활용품','청소용품', [['대걸레',1000], ['빗자루',500], ['먼지떨이',500], ['탈수통 포함 대걸레',2000], ['막대형 청소도구',1000], ['쓰레기통 30ℓ 이상',2000], ['쓰레기통 30ℓ 미만',1000], ['대형 음식물통',5000], ['가정용 분리수거함',1000]]);
+  add('기타생활용품','악기류', [['디지털피아노',4000], ['신디사이저/키보드',3500], ['소형 오르간',4000], ['아코디언',3000], ['바이올린',1500], ['첼로',2500], ['기타',2000], ['우쿨렐레',1000], ['북(지름 1m 이상)',3000], ['북(지름 1m 미만)',1500], ['장구',1500], ['징',1500], ['꽹과리',500]]);
+  add('기타생활용품','헬스케어/보조', [['안마의자(대형)',10000], ['휠체어(전동식)',10000], ['휠체어(수동식)',3000], ['보행보조기',2000], ['목발(한짝)',500], ['침대형 안마기',10000], ['소형 의료기',2000], ['체중계(스탠드형)',3000], ['체중계(판형)',1000], ['손소독기/디스펜서',1000], ['지팡이',500], ['헬멧(오토바이용)',1000], ['헬멧(기타)',500]]);
+  add('기타생활용품','광고물', [['간판(판형) ㎡당',3000], ['간판(입체형) 문자당',3000], ['입간판(높이 1m당)',2000], ['에어라이트(광고풍선)',4000], ['LED 전광판 ㎡당',3000], ['배너',1000], ['미니배너',500], ['배너 받침대',1000]]);
+  add('기타생활용품','조경/원예', [['크리스마스 트리(높이 1m 이상)',3000], ['크리스마스 트리(높이 1m 미만)',1500], ['인조나무(높이 200cm 이하)',4000], ['인조나무(150cm 이하)',3000], ['인조나무(100cm 이하)',2000], ['인조나무(50cm 이하)',1000], ['통나무 20kg 이하',5000], ['통나무 10kg 이하',2500], ['인조잔디 ㎡당',1000], ['화분(높이 50cm 이상)',2000], ['화분(높이 50cm 미만)',1000], ['화분대',1000], ['화환(3단 이상)',3000], ['화환(2단 이하)',2000], ['삽',1000], ['수도호스(10m당)',1000]]);
+  add('기타생활용품','우산/파라솔/고무통', [['우산/양산(1단)',1000], ['우산/양산(2~3단)',500], ['어린이우산',500], ['비닐우산',500], ['파라솔',2000], ['고무통(지름 100cm 이상)',5000], ['고무통(지름 50cm 이상)',3000], ['고무통(지름 50cm 미만)',2000]]);
+  add('기타생활용품','빨래건조대/시계/마네킹/사다리', [['빨래건조대(일반)',2000], ['빨래건조대(소형)',1000], ['시계(괘종 이외)',1000], ['제기함(제기 포함)',3000], ['마네킹(일반)',2000], ['마네킹(석고)',5000], ['사다리(6단 이상)',5000], ['사다리(5단 이하)',3000], ['보조계단(나무·3단 이상)',3000], ['보조계단(나무·2단 이하)',1500], ['보조계단(철제·3단 이상)',5000], ['보조계단(철제·2단 이하)',3000], ['벽지(모든 재질) 10ℓ당',1000], ['폐스티로폼 10ℓ당',500], ['빈 페인트통',500], ['잔재물 2kg당',500]]);
+
+  // --- 운동/레저/유아/애완/수조/차량 ---
+  add('기타생활용품','운동기구(가정용 실내)', [['멀티 홈짐(프레스 포함)',20000], ['멀티 홈짐(프레스 미포함)',5000], ['윗몸일으키기 보드',4000], ['쇠봉',1000], ['전신스트레칭기구(거꾸리 등)',4000], ['아령/덤벨 2kg당',500], ['헬스자전거',4000], ['승마운동기구',4000], ['스쿼트머신',3000], ['스탭퍼(발판형)',2000], ['스탭퍼(손잡이 일체형)',3000], ['점핑보드',3000], ['요가매트(2인용 이상)',2000], ['요가매트(1인용)',1000], ['샌드백(높이 1m 이상)',4000], ['샌드백(높이 1m 미만)',2000]]);
+  add('기타생활용품','자전거/킥보드/스키', [['자전거(성인용)',4000], ['자전거(아동용)',3000], ['세발자전거',2000], ['전동자전거',5000], ['자전거 타이어',500], ['킥보드(성인용)',3000], ['킥보드(아동용)',2000], ['전동킥보드',4000], ['스키(한 짝당)',1000], ['스키 폴대(개당)',500], ['스키 부츠(한 짝당)',500], ['스노보드 보드',2000], ['스노보드 부츠(한 짝당)',500], ['스케이트(한 짝당)',500], ['스케이트 보드',2000], ['라켓(각종)',1000], ['야구배트',1000], ['골프채',1000], ['폴대/스틱',500], ['탁구대(1쪽당)',7000], ['볼링공',3000]]);
+  add('기타생활용품','유아용품(의자/침구/놀이)', [['유모차(디럭스/왜건)',3000], ['유모차(절충형)',2500], ['유모차(휴대형)',2000], ['유모차(쌍둥이)',4000], ['유아용 보행기',2000], ['식탁일체형 의자',3000], ['유아용 일반의자',1000], ['카시트',3000], ['유아용 소파',2000], ['유아용 책상/세트',3000], ['유아용 책상(단품)',2000], ['아기침대(1m 이상)',5000], ['아기침대(1m 미만)',3000], ['휴대용 침대',2000], ['침대가드(가로 50cm당)',500], ['유아용 이불(겨울)',1000], ['유아용 이불(여름/얇은 깔개)',500], ['유아용 베개',500], ['역류방지쿠션',1000], ['수면보조용품',1000], ['유아용 그네 세트',3000], ['유아용 그네틀',2000], ['유아용 그네',1000], ['점핑점퍼 세트',3000], ['점핑점퍼 틀',2000], ['점핑점퍼 본체',1000], ['인디언집 세트',3000], ['인디언집 프레임',2000], ['인디언집 천막',1000], ['유아용 목마/탈것',1000], ['미끄럼틀(높이 1m 이상)',5000], ['미끄럼틀(높이 1m 미만)',3000], ['유아용 자동차(전동)',4000], ['유아용 자동차(일반)',3000], ['트램펄린',3000], ['대형 장난감(세트당)',2000], ['소형 장난감 2kg당',500], ['기저귀 갈이대(스탠드)',3000], ['기저귀 갈이대(좌식)',2000], ['아기변기',2000], ['아기욕조',2000], ['아기비데',2000], ['유아용 싱크대',3000], ['유아 안전문(1짝당)',1000], ['베이비룸 1칸당',500], ['아기 매트 ㎡당(2cm 이상)',1000], ['아기 매트 ㎡당(2cm 미만)',500], ['침대 범퍼(가로 50cm당)',500]]);
+  add('기타생활용품','애완용품', [['개집(높이 50cm 이상)',3000], ['개집(높이 50cm 미만)',1500], ['애완 솜제품',1000], ['캣타워(높이 1.5m 이상)',5000], ['캣타워(높이 1.5m 미만)',3000], ['새장(긴 면 100cm 이상)',2000], ['새장(긴 면 100cm 미만)',1500], ['새장(긴 면 50cm 미만)',1000], ['상자형(햄스터집 등·50cm 이상)',2000], ['상자형(50cm 미만)',1000], ['동물이동장 캐리어형(50cm 이상)',3000], ['동물이동장 캐리어형(50cm 미만)',1500], ['동물이동장 가방형',1500], ['애완동물 배변판',1000], ['고양이 화장실(내용물 제외)',1000], ['애견 안전문',1000], ['애완동물 계단',1500], ['안전펜스(길이 50cm당)',500]]);
+  add('기타생활용품','수조/어항', [['유리 어항(가로 1m 이상)',5000], ['유리 어항(가로 1m 미만)',3000], ['탁상용 소형어항',1000], ['플라스틱 수조(가로 1m 이상)',2000], ['플라스틱 수조(가로 1m 미만)',1000]]);
+  add('기타생활용품','캠핑용품', [['텐트(8인용 이상)',6000], ['텐트(7인용 이하)',4000], ['텐트(4인용 이하)',3000], ['그늘/보온텐트(6인용 이상)',3000], ['그늘/보온텐트(4인용 이하)',2000], ['그늘/보온텐트(2인용 이하)',1000], ['천막(긴 면 6m 이상)',5000], ['천막(긴 면 6m 미만)',3000], ['루프탑 텐트',15000], ['캠핑 침대(야전침대)',2000], ['침낭',1000], ['캠핑 의자',1000], ['아이스박스 50ℓ 초과',3000], ['아이스박스 50ℓ 미만',2000], ['아이스박스 30ℓ 미만',1000], ['코펠/캠핑 냄비(세트당)',1000], ['고기불판',1000], ['바비큐 화로대',3000], ['바비큐 그릴판',500], ['휴대용 가스버너(가스 제외)',1000], ['캠핑 난로',3000], ['야전삽',1000]]);
+  add('기타생활용품','차량용품', [['차량 시트(3인용)',10000], ['차량 시트(1인용)',4000], ['유아용 카시트',3000], ['차량 매트',500], ['통풍시트(2인용 이상)',2000], ['통풍시트(1인용)',1000], ['차량용 먼지떨이',1000], ['타이어(지름 100cm 이상)',12000], ['타이어(지름 100cm 미만)',5000], ['자동차 배터리',4000], ['차량 외부 커버',2000]]);
+
+  // --- 무상수거제품(면제) · 대형/소형 폐가전 & 기타 ---
+  const free = [
+    '냉장고(가정용)','냉동고','김치냉장고','쇼케이스','세탁기(일반)','세탁기(드럼)','탈수기','에어컨 실내기','에어컨 실외기','에어컨 일체형','TV(CRT)','TV(LCD)','TV(LED)','TV(프로젝션)','전기오븐','자동판매기','러닝머신','식기건조기','식기세척기','복사기','전기정수기','냉온수기','공기청정기','전자레인지','제습기','오디오 세트(전축)','DVD기기','비디오 플레이어','빔프로젝터','오디오','앰프','스피커','라디오','카세트','컴퓨터 본체','모니터','키보드','복합기','프린터','스캐너','모뎀','노트북','전화기','팩시밀리','유/무선 공유기','내비게이션','가스레인지','가스오븐레인지','인덕션','전기프라이팬','에어프라이어','전기밥솥','믹서기','녹즙기','제빵기','토스터','튀김기','전기주전자','커피포트','젖병소독기','약탕기','가습기','선풍기','냉풍기','전기히터','온열기','온장고','청소기','다리미','족욕기','안마기(소형)','재봉틀','스탠드','괘종시계','게임기(가정용)','헤어드라이어','고데기','비데','폐소화기'
+  ];
+  free.forEach(name=> add('무상수거제품', name, [['모든 규격',0]]));
+
+  return out;
+})();
+
+// ===== 상태 =====
+const state = { qty:{}, filter:'ALL' };
+
+/* ===== 렌더링 ===== */
+function renderList(){
+  const root = $('#list'); root.innerHTML = '';
+  ITEMS.forEach((it, idx)=>{
+    const [cat,name,rule,price] = it; if(state.filter!=='ALL' && state.filter!==cat) return;
+    const key = String(idx); const qty = state.qty[key]||0;
+    const card = document.createElement('div'); card.className='card'; card.dataset.key=key;
+    card.innerHTML = `
+      <div class="meta">
+        <p class="name">${name}</p>
+        <p class="rule">${rule||'-'} · <strong>${money(price)}</strong>원</p>
+      </div>
+      <div class="qtybox">
+        <button class="qbtn" data-k="${key}" data-d="-1" aria-label="감소">−</button>
+        <span class="qty" id="q_${key}">${qty}</span>
+        <button class="qbtn" data-k="${key}" data-d="1" aria-label="증가">＋</button>
+      </div>`;
+    root.appendChild(card);
+  });
+  updateTotal();
+}
+
+function updateTotal(){
+  let total=0; for(const [k,qty] of Object.entries(state.qty)) if(qty>0){ total += ITEMS[+k][3]*qty; }
+  $('#grandTotal').textContent = '총 합계: ' + money(total) + ' 원';
+  try{ localStorage.setItem('bulky_fee_qty', JSON.stringify(state.qty)); }catch(e){}
+}
+
+function handleDelta(target){
+  const btn = target.closest?.('.qbtn'); if(!btn) return;
+  const k = btn.getAttribute('data-k'); let d = parseInt(btn.getAttribute('data-d'),10);
+  const cur = state.qty[k]||0; state.qty[k] = Math.max(0, cur + d);
+  const qEl = $('#q_'+k); if(qEl) qEl.textContent = state.qty[k];
+  updateTotal();
+}
+
+/* ===== 미리보기 ===== */
+function openPreview(){
+  const list = $('#previewList'); list.innerHTML=''; let any=false, total=0;
+  Object.entries(state.qty).forEach(([k,qty])=>{ if(qty<=0) return; any=true; const [,name,rule,price]=ITEMS[+k]; const amt = price*qty;
+    const row = document.createElement('div'); row.className='preview-row';
+    row.innerHTML = `<span>${name} <small style="color:#6b7280">(${rule||'-'})</small></span><span>${money(price)}×${qty} = <strong>${money(amt)}</strong></span>`;
+    list.appendChild(row); total+=amt; });
+  $('#previewTotal').textContent = '총 합계: ' + money(total) + ' 원';
+  $('#previewEmpty').style.display = any?'none':'block';
+  $('#previewBody').style.display = any?'block':'none';
+  $('#previewModal').classList.add('show');
+}
+
+/* ===== 탭 필터 ===== */
+function bindTabs(){
+  $('#tabs').addEventListener('click', (e)=>{
+    const b=e.target.closest('.tab'); if(!b) return; $$('#tabs .tab').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+    state.filter = b.getAttribute('data-cat'); renderList(); window.scrollTo({ top:document.querySelector('.toolbar').offsetTop, behavior:'smooth' });
+  });
+}
+
+/* ===== 초기화 ===== */
+function init(){
+  // 배너 세팅
+  buildDots(); renderAd(0); restartAdTimer();
+  document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ if(adTimer) clearInterval(adTimer); } else { restartAdTimer(); } });
+  computeOffsets(); window.addEventListener('resize', computeOffsets); window.addEventListener('orientationchange', computeOffsets);
+
+  // 로컬스토리지 복원
+  try{ const saved=JSON.parse(localStorage.getItem('bulky_fee_qty')||'{}'); if(saved && typeof saved==='object') state.qty = saved; }catch(e){}
+  renderList(); bindTabs();
+
+  // 이벤트
+  document.body.addEventListener('click', (e)=>{ if(e.target.closest('.qbtn')) handleDelta(e.target); });
+  $('#openPreview').addEventListener('click', openPreview);
+  $('#previewClose').addEventListener('click', ()=> $('#previewModal').classList.remove('show'));
+  $('#previewBackdrop').addEventListener('click', ()=> $('#previewModal').classList.remove('show'));
+  $('#previewPrint').addEventListener('click', ()=>window.print());
+  $('#clearBtn').addEventListener('click', ()=>{ state.qty={}; try{ localStorage.removeItem('bulky_fee_qty'); }catch(e){} renderList(); updateTotal(); });
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+</script>
+</body>
+</html>
